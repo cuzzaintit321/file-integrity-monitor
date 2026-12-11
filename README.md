@@ -57,3 +57,9 @@ Seven tests exercise unchanged files, content/permission drift, additions/deleti
 ## Publish
 
 With GitHub CLI signed in, `bash publish.sh` creates public repository `cuzzaintit321/file-integrity-monitor`, adds its description, commits files, and pushes. It stops if a local checkout or repository already exists; inspect partial results before retrying. No software license has been chosen on your behalf.
+
+## Commercial Licensing
+
+Original proprietary material is reserved to Jason Paul Edwards. Commercial use, redistribution, resale and white-label licensing require prior written authorization and agreed licensing fees, except where existing licenses, applicable law or GitHub terms permit otherwise. Third-party materials retain their respective licenses.
+
+For pricing and licensing inquiries, visit [jasonpauledwards.com](https://jasonpauledwards.com/). See [LICENSE](LICENSE) for applicable terms.
