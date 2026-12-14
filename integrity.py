@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import tempfile
 import os
 from pathlib import Path, PurePosixPath
 import stat
@@ -99,15 +100,23 @@ def outside_tree(path, root):
 
 
 def write_json(path, payload):
-    # Atomic exclusive creation: never overwrite a baseline or report.
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    # Publish only complete reports, without replacing existing files.
+    destination = Path(path)
+    descriptor, temporary = tempfile.mkstemp(dir=destination.parent)
     try:
         with os.fdopen(descriptor, 'w') as stream:
             json.dump(payload, stream, indent=2)
             stream.write('\n')
-    except BaseException:
-        Path(path).unlink(missing_ok=True)
-        raise
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(temporary, destination)
+        directory_fd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        os.unlink(temporary)
 
 
 def main():
