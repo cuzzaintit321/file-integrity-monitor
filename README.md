@@ -1,8 +1,20 @@
 # File Integrity Monitor
 
+[![Automated checks](https://github.com/cuzzaintit321/file-integrity-monitor/actions/workflows/checks.yml/badge.svg)](https://github.com/cuzzaintit321/file-integrity-monitor/actions/workflows/checks.yml)
+
 ![file-integrity-monitor project banner](docs/project-banner.webp)
 
 A dependency-free **Python** CLI that snapshots SHA-256 checksums and file permissions, then reports added, missing, and changed files. 
+
+## Engineering overview
+
+A defensive integrity-checking workflow: construct a trusted manifest, compare current file content and permissions, and emit structured drift evidence. Detection is deliberately separated from repair; an altered baseline must not be treated as a trusted reference.
+
+**Source map**
+
+- [`integrity.py`](integrity.py) — Baseline and comparison CLI.
+- [`tests`](tests) — Behavior and edge-case coverage.
+- [`docs`](docs) — Project documentation.
 
 ## Run a complete example
 
