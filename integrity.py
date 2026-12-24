@@ -95,16 +95,28 @@ def _validate_relative_path(name: object) -> str:
     return name
 
 
+def _resolve_path(raw: Path, *, strict: bool = False) -> Path:
+    """Resolve a path while converting circular symlink errors uniformly to ValueError."""
+    try:
+        return raw.resolve(strict=strict)
+    except RuntimeError as error:
+        if 'Symlink loop' in str(error):
+            raise ValueError('Path contains a circular symlink') from error
+        raise
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise ValueError('Path contains a circular symlink') from error
+        raise
+
+
 def _open_root_dir(root: str | os.PathLike[str]) -> tuple[Path, int]:
     """Resolve and safely open the target root directory without following a swapped symlink."""
     raw = _require_non_empty_path(root, 'Target directory')
     try:
-        resolved = raw.resolve(strict=True)
+        resolved = _resolve_path(raw, strict=True)
     except OSError as error:
         if error.errno in (errno.ENOENT, errno.ENOTDIR):
             raise ValueError('Target must be a directory') from error
-        if error.errno == errno.ELOOP:
-            raise ValueError('Target directory contains a circular symlink') from error
         raise
     if not resolved.is_dir():
         raise ValueError('Target must be a directory')
@@ -458,8 +470,8 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]
 
 def outside_tree(path: str | os.PathLike[str], root: str | os.PathLike[str]) -> None:
     """Ensure baseline and report output paths reside outside the monitored directory tree."""
-    destination = _require_non_empty_path(path, 'Output path').resolve()
-    source = _require_non_empty_path(root, 'Target directory').resolve()
+    destination = _resolve_path(_require_non_empty_path(path, 'Output path'))
+    source = _resolve_path(_require_non_empty_path(root, 'Target directory'))
     if destination == source or source in destination.parents:
         raise ValueError('Baseline and report files must be outside the monitored tree')
 
@@ -671,7 +683,7 @@ def _run_check(args: argparse.Namespace, logger: logging.Logger) -> int:
     started = time.monotonic()
     if args.report:
         outside_tree(args.report, args.directory)
-        if Path(args.baseline_file).resolve() == Path(args.report).resolve():
+        if _resolve_path(Path(args.baseline_file)) == _resolve_path(Path(args.report)):
             raise ValueError('Report path must differ from baseline file')
     logger.info(
         'Starting integrity check for %s',

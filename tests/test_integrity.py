@@ -487,6 +487,24 @@ class IntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             integrity.scan(loop_a)
 
+        with (
+            mock.patch(
+                'pathlib.Path.resolve',
+                side_effect=RuntimeError("Symlink loop from '/tmp/x'"),
+            ),
+            self.assertRaisesRegex(ValueError, 'circular symlink'),
+        ):
+            integrity.scan(self.source)
+
+        with (
+            mock.patch(
+                'pathlib.Path.resolve',
+                side_effect=RuntimeError("Symlink loop from '/tmp/x'"),
+            ),
+            self.assertRaisesRegex(ValueError, 'circular symlink'),
+        ):
+            integrity.outside_tree(self.root / 'b.json', self.source)
+
 
 if __name__ == '__main__':
     unittest.main()
