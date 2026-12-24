@@ -1,17 +1,53 @@
 name: checks
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  lint-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install lint and security scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install "ruff>=0.17.0,<1.0" "bandit>=1.9.0,<2.0"
+      - name: Run Ruff linter
+        run: ruff check .
+      - name: Run Bandit SAST scan
+        run: bandit -r integrity.py
+      - name: Validate shell script syntax
+        run: bash -n publish.sh
+      - name: Compile Python bytecode
+        run: python -m compileall -q .
+
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python: ['3.11', '3.12']
+        python: ['3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m unittest discover -s tests -v
-      - run: bash -n publish.sh
+      - name: Run unit test suite
+        run: python -W error::ResourceWarning -m unittest discover -s tests -v
+      - name: CLI smoke checks
+        run: |
+          python integrity.py --help
+          python integrity.py --version
+          python integrity.py baseline --help
+          python integrity.py check --help
